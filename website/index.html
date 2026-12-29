@@ -77,7 +77,7 @@ footer{font-size:15px;color:#cfe2d8;border-top:1px solid #ffffff2b;padding-top:2
 <h1>Know your lane before the junction</h1>
 <p>Route is a free navigation app for Android. It shows which lane to be in, the speed limit and the road ahead in 3D. No account and no adverts.</p>
 <a class="get" href="route.apk" download>Download for Android</a>
-<p class="small">Early version 0.5.0 · about 1 MB · Android 8 or newer</p>
+<p class="small">Early version 0.5.2 · about 1 MB · Android 8 or newer</p>
 </div>
 <div class="phones">
 <div class="phone"><video src="img/lanes.mp4" poster="img/lanes.jpg" muted loop playsinline autoplay aria-label="Route at night showing the three left lanes to use on a motorway"></video></div>
@@ -108,6 +108,7 @@ footer{font-size:15px;color:#cfe2d8;border-top:1px solid #ffffff2b;padding-top:2
 <li><b>Where you parked</b><span class="soft">Route saves the spot at the end of a drive and walks you back.</span></li>
 <li><b>Shared road reports</b><span class="soft">Report a crash, hazard, roadworks or closed road, and other Route drivers nearby can see it and confirm it.</span></li>
 <li><b>Live flights</b><span class="soft">Open them from settings to see planes overhead, tap one for its height, speed and path, or look up a flight number.</span></li>
+<li><b>Buses and trains</b><span class="soft">Plan a trip by bus, train, tram or ferry, or tap a stop to see what leaves next. It always says whether a time is live or just the timetable.</span></li>
 <li><b>Usual traffic</b><span class="soft">Predicted from measured speeds on England’s main roads, council A roads across Britain, and some roads in New York and Chicago. Everywhere else uses usual road speeds.</span></li>
 <li><b>Light and dark</b><span class="soft">For driving by day or at night.</span></li>
 </ul></div>
@@ -115,7 +116,7 @@ footer{font-size:15px;color:#cfe2d8;border-top:1px solid #ffffff2b;padding-top:2
 <li><b>No live traffic</b><span class="soft">Predictions know the usual rush hour, not today’s jams or crashes. We won’t guess and call it live.</span></li>
 <li><b>Not many drivers yet</b><span class="soft">Reports only show up where someone using Route has added one.</span></li>
 <li><b>Some cameras are missing</b><span class="soft">Volunteers map them, so expect gaps, and no mobile vans. Camera warnings stay off in France, Germany, Switzerland, Liechtenstein, Cyprus, North Macedonia and Kuwait, where they’re banned or restricted.</span></li>
-<li><b>No bus or train times</b><span class="soft">Stops and stations are on the map, but Route can’t plan a trip by public transport yet.</span></li>
+<li><b>Bus and train times have gaps</b><span class="soft">They come from operators’ own timetables, so some places aren’t covered. Where a service isn’t tracked, delays and cancellations won’t show. They need a connection too.</span></li>
 <li><b>Offline maps have limits</b><span class="soft">You choose areas to save first, up to 50 MB each. Without signal you get the map, search by name and directions inside an area, but no house numbers, lanes, speed limits, photos or shared reports.</span></li>
 <li><b>Flights have gaps</b><span class="soft">Planes only show where a volunteer’s receiver can hear them, so expect holes over oceans and quiet areas. Where a flight is going comes from a list of usual routes. There’s a daily limit on lookups too, roughly two hours of watching.</span></li>
 <li><b>Not much road testing</b><span class="soft">This is a very early version. Follow the signs and the road, not just the screen.</span></li>
@@ -133,17 +134,17 @@ footer{font-size:15px;color:#cfe2d8;border-top:1px solid #ffffff2b;padding-top:2
 
 <section class="band now"><div class="in two">
 <div><h2>Your trips stay yours</h2></div>
-<div><p>Route has no accounts and keeps no record of where you go. Saved places and parking spots stay on your phone. It only uses your location in the background from tapping Go until the drive ends, plus up to three minutes to remember where you park, and shows a notification the whole time.</p>
+<div><p>Route has no accounts and keeps no record of where you go. Saved places and parking spots stay on your phone. If you turn on calendar events, Route reads them on your phone and only sends an event’s place, to the map services that find it and work out the way. It only uses your location in the background from tapping Go until the drive ends, plus up to three minutes to remember where you park, and shows a notification the whole time.</p>
 <p class="soft">Live sharing is off unless you turn it on for a drive. While it’s on, Route’s server holds your latest position, destination and arrival time in memory, and anyone with the link can see them. Your position is deleted when you arrive or stop sharing, or after 30 minutes without hearing from your phone.</p>
 <p class="soft">When you report something, its place and time go to Route’s server so other drivers can see it, along with scrambled codes for your phone and connection that help stop fakes. All of that is deleted within a couple of hours of the report running out, apart from the phone code of anyone whose reports get checked by other drivers, which goes after 60 days. To show reports near you, the app sends your position rounded to about 10 km, and Route doesn’t save it.</p>
-<p class="soft">To draw the map, search and find a way there, your phone asks independent map services directly. They see what they need to answer, such as your start and destination, or the road you’re taking when it looks for speed cameras. With Flights open, adsb.lol gets the middle of your map, rounded to about 1 km.</p></div>
+<p class="soft">To draw the map, search and find a way there, your phone asks independent map services directly. They see what they need to answer, such as your start and destination, or the road you’re taking when it looks for speed cameras. Transitous gets your start, destination and time when you look up buses and trains, or the stop you tapped. With Flights open, adsb.lol gets the middle of your map, rounded to about 1 km.</p></div>
 </div></section>
 </main>
 
 <section class="band end"><div class="in">
 <h2>Ready when you are</h2>
 <a class="get" href="route.apk" download>Download for Android</a>
-<footer>Screens are from the real app on simulated drives. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://openfreemap.org">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a>. Satellite imagery © Esri, Vantor, Earthstar Geographics and the GIS User Community. Flights: <a href="https://www.adsb.lol">adsb.lol</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. Usual flight routes: Virtual Radar Server standing data. Usual traffic from National Highways, Department for Transport, New York City and City of Chicago open data. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Council borders: Office for National Statistics, contains Ordnance Survey data © Crown copyright and database right.</footer>
+<footer>Route is open source: <a href="https://github.com/piersgreat-gif/route">see the code</a>. Questions or problems? <a href="https://github.com/piersgreat-gif/route/issues">Contact us on GitHub</a>. Screens are from the real app on simulated drives. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://openfreemap.org">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a>. Bus and train times from operators, through <a href="https://transitous.org/sources/">Transitous</a>. Satellite imagery © Esri, Vantor, Earthstar Geographics and the GIS User Community. Flights: <a href="https://www.adsb.lol">adsb.lol</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. Usual flight routes: Virtual Radar Server standing data. Usual traffic from National Highways, Department for Transport, New York City and City of Chicago open data. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Council borders: Office for National Statistics, contains Ordnance Survey data © Crown copyright and database right.</footer>
 </div></section>
 <script>
 { const v = document.querySelector('video'), m = matchMedia('(prefers-reduced-motion: reduce)'); const set = () => m.matches ? v.pause() : v.play().catch(() => {}); set(); m.addEventListener('change', set); }

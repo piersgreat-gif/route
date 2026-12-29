@@ -4,8 +4,10 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.NotificationManager;
 import android.content.ActivityNotFoundException;
+import android.content.ContentUris;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.graphics.Insets;
 import android.location.Location;
 import android.media.AudioAttributes;
@@ -14,6 +16,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.CalendarContract;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
@@ -178,9 +181,26 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         if (code == 2) { NavService.again(); return; }
+        if (code == 3) { if (!isDestroyed()) web.evaluateJavascript("window.onRouteCalendar?.(" + allowed(Manifest.permission.READ_CALENDAR) + ")", null); return; }
         if (askedBy == null) return;
         askedBy.invoke(askedFor, allowed(Manifest.permission.ACCESS_COARSE_LOCATION), false);
         askedBy = null;
+    }
+
+    /** Events starting in the next few hours that have a place, leaving out hidden calendars and anything cancelled or declined. */
+    private String events(int hours) {
+        org.json.JSONArray out = new org.json.JSONArray(); if (!allowed(Manifest.permission.READ_CALENDAR)) return "[]";
+        long now = System.currentTimeMillis(); Uri.Builder u = CalendarContract.Instances.CONTENT_URI.buildUpon();
+        ContentUris.appendId(u, now); ContentUris.appendId(u, now + Math.min(48, Math.max(1, hours)) * 3600_000L);
+        String[] want = {CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY, CalendarContract.Instances.EVENT_LOCATION, CalendarContract.Instances.STATUS, CalendarContract.Instances.SELF_ATTENDEE_STATUS};
+        try (Cursor c = getContentResolver().query(u.build(), want, CalendarContract.Instances.VISIBLE + "=1", null, CalendarContract.Instances.BEGIN + " ASC")) {
+            while (c != null && c.moveToNext() && out.length() < 40) {
+                String place = c.getString(3); if (place == null || place.trim().isEmpty() || c.getLong(1) < now) continue;
+                if (!c.isNull(4) && c.getInt(4) == CalendarContract.Instances.STATUS_CANCELED || c.getInt(5) == CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED) continue;
+                out.put(new org.json.JSONObject().put("title", c.getString(0)).put("begin", c.getLong(1)).put("allDay", c.getInt(2) != 0).put("place", place));
+            }
+        } catch (RuntimeException | org.json.JSONException e) { return "[]"; } // some phones have no calendar at all
+        return out.toString();
     }
 
     private void goBack() {
@@ -259,6 +279,16 @@ public class MainActivity extends Activity {
         /** Being here at all tells the page that this app can ask about flights. */
         @JavascriptInterface
         public boolean flights() { return true; }
+
+        /** Whether Route may read the calendar: "on" or "off". Being here at all tells the page that this app can. */
+        @JavascriptInterface
+        public String calendar() { return allowed(Manifest.permission.READ_CALENDAR) ? "on" : "off"; }
+
+        @JavascriptInterface
+        public void askCalendar() { runOnUiThread(() -> requestPermissions(new String[] {Manifest.permission.READ_CALENDAR}, 3)); }
+
+        @JavascriptInterface
+        public String events(int hours) { return MainActivity.this.events(hours); }
 
         /** Shows the next turn outside the app, and keeps following the drive there. */
         @JavascriptInterface

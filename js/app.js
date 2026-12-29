@@ -10,6 +10,7 @@ import * as offline from './offline.js';
 import * as live from './live.js';
 import * as flights from './flights.js';
 import * as transit from './transit.js';
+import * as plans from './plans.js';
 import { ParkWatch } from './parking.js';
 import { Cameras, SpeedWatch, BANNED } from './cameras.js';
 
@@ -153,7 +154,7 @@ function onFix(p) {
   if (!meMarker) {
     const el = document.createElement('div'); el.className = 'me'; el.title = 'Your location';
     meMarker = new maplibregl.Marker({ element: el, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat(me.coord).addTo(map);
-    store.set('located', true);
+    store.set('located', true); day.at = 0; day.id++; day.busy = false; // plans can be timed from here now
     setTimeout(() => (view().q && $('q') ? view().run?.(0) : rerender('home')));
   }
   waiting.splice(0).forEach(w => w.resolve(me));
@@ -342,8 +343,10 @@ function homeIdle(v) {
     ${v.pick ? '' : `<div class="chips">${cats.join('')}</div>`}
     ${v.pick === 'from' ? `<div class="list"><button class="row" data-act="pickme">${badge('locate-fixed', '#0a6cf0')}<div><b>My location</b></div></button></div>` : ''}
     ${!me && !v.pick ? `<h2>Get started</h2><div class="list"><button class="row wrap" data-act="locate">${badge('locate-fixed', '#0a6cf0')}<div><b>Turn on location</b><small>Used for directions, sent only to the map services that need it.</small></div></button></div>` : ''}
-    ${parked || spots || saved.length ? `<h2>Saved</h2><div class="list">${parked}${spots}${saved.map(p => placeRow(p, act, { icon: 'star', color: '#e0a100' })).join('')}</div>` : ''}
+    ${v.pick ? '' : comingUp()}
+    ${parked || spots || saved.length ? `<h2>Saved</h2><div class="list">${parked}${spots}${saved.map(p => placeRow(p, act, { icon: 'star', color: '#e0a100' })).join('')}</div>${v.pick ? '' : '<button class="link" data-act="plans">Home, Work and calendar</button>'}` : ''}
     ${recents.length ? `<h2>Recent</h2><div class="list">${recents.map(p => placeRow(p, act, { icon: 'clock', color: '#8a929b' })).join('')}</div>${v.pick ? '' : '<button class="link" data-act="clearrecents">Clear recents</button>'}` : ''}`;
+  if (!v.pick) loadPlans();
 }
 
 const hoursText = s => {
@@ -423,8 +426,8 @@ const VIEWS = {
     if (v.routes) {
       const live = v.from.me;
       const secs = r => r.forecast?.seconds ?? r.seconds;
-      draw(`<h2>${v.routes.length > 1 ? 'Routes' : 'Route'}</h2><div class="list${again ? '' : ' fresh'}">${v.routes.map((r, i) => `<div class="opt ${i === v.sel ? 'on' : ''}"><button data-act="sel" data-n="${i}" aria-pressed="${i === v.sel}"><b>${fmtTime(secs(r))}${r.forecast && v.known >= 0.5 && i === 0 && v.routes.length > 1 ? '<em>Likely quickest</em>' : ''}</b><small>${fmtDist(r.meters)} · ${[fmtClock(secs(r), v.leave || Date.now()), fmtDay(secs(r), v.leave || Date.now())].filter(Boolean).join(' ')} arrival${r.toll ? ' · Tolls' : ''}${r.ferry ? ' · Ferry' : ''}<br>${esc(via(r))}${r.forecast?.slowMeters > 300 ? ` · usually slow for ${fmtDist(r.forecast.slowMeters)}` : ''}</small></button>${i === v.sel ? `<button class="go" data-act="${live ? 'start' : 'steps'}">${live ? 'Go' : 'Steps'}</button>` : ''}</div>`).join('')}</div>
-        ${needed(v)}${live ? '<button class="link" data-act="steps">Show all steps</button>' : ''}${leaveChart(v)}<p class="note">${v.routes[v.sel].offline ? 'No connection, so this was worked out on your phone from your saved map, using usual road speeds. It has no lanes, speed limits, closures or other routes to choose from.' : v.traffic === 'ready' ? `Predicted from measured speeds, covering ${Math.round(v.routes[v.sel].known * 100)}% of this route${traffic.driveCount() ? `, and ${traffic.driveCount()} of your own drives` : ''}. ${v.routes[v.sel].known < 0.95 ? 'The rest uses usual road speeds. ' : ''}Today’s crashes, closures and holidays aren’t included.` : v.mode === 'drive' ? 'Times use usual road speeds.' : ''}</p>`);
+      draw(`<h2>${v.routes.length > 1 ? 'Routes' : 'Route'}</h2><div class="list${again ? '' : ' fresh'}">${v.routes.map((r, i) => `<div class="opt ${i === v.sel ? 'on' : ''}"><button data-act="sel" data-n="${i}" aria-pressed="${i === v.sel}"><b>${fmtTime(secs(r))}${r.forecast && v.known >= 0.5 && i === 0 && v.routes.length > 1 ? '<em>Likely quickest</em>' : ''}</b><small>${fmtDist(r.meters)}${v.by && v.by.target > Date.now() ? '' : ` · ${[fmtClock(secs(r), v.leave || Date.now()), fmtDay(secs(r), v.leave || Date.now())].filter(Boolean).join(' ')} arrival`}${r.toll ? ' · Tolls' : ''}${r.ferry ? ' · Ferry' : ''}<br>${esc(via(r))}${r.forecast?.slowMeters > 300 ? ` · usually slow for ${fmtDist(r.forecast.slowMeters)}` : ''}</small></button>${i === v.sel ? `<button class="go" data-act="${live ? 'start' : 'steps'}">${live ? 'Go' : 'Steps'}</button>` : ''}</div>`).join('')}</div>
+        ${byCard(v)}${needed(v)}${live ? '<button class="link" data-act="steps">Show all steps</button>' : ''}${leaveChart(v)}<p class="note">${v.routes[v.sel].offline ? 'No connection, so this was worked out on your phone from your saved map, using usual road speeds. It has no lanes, speed limits, closures or other routes to choose from.' : v.traffic === 'ready' ? `Predicted from measured speeds, covering ${Math.round(v.routes[v.sel].known * 100)}% of this route${traffic.driveCount() ? `, and ${traffic.driveCount()} of your own drives` : ''}. ${v.routes[v.sel].known < 0.95 ? 'The rest uses usual road speeds. ' : ''}Today’s crashes, closures and holidays aren’t included.` : v.mode === 'drive' ? 'Times use usual road speeds.' : ''}</p>`);
       drawRoutes(v.routes, v.sel);
       if (!again) { revealRoute(); pin(v.to.coord); if (!v.from.me) pin(v.from.coord, { color: '#0a6cf0' }); fit(v.routes.flatMap(r => r.bbox)); }
       return;
@@ -438,6 +441,7 @@ const VIEWS = {
     drawRoutes([v.route]); pin(v.to.coord);
   },
   journey: journeyView,
+  plans: plansView,
   offline: offlineView,
   flights: flightsView,
   flight: flightView,
@@ -445,6 +449,7 @@ const VIEWS = {
     head.innerHTML = titleBar('Map and settings');
     const seg = (key, cur, opts) => `<div class="seg" role="group">${opts.map(([val, l, ic]) => `<button data-act="seg" data-key="${key}" data-val="${val}" aria-pressed="${cur === val}">${ic ? icon(ic, 18) : ''}${l}</button>`).join('')}</div>`;
     body.innerHTML = `${seg('sat', satellite ? 'sat' : 'map', [['map', 'Map', 'map'], ['sat', 'Satellite', 'satellite']])}
+      <h2>Your day</h2><div class="list"><button class="row" data-act="plans">${badge('calendar', '#0a6cf0')}<div><b>Home, Work and calendar</b><small>See when to leave</small></div><span class="end">${icon('chevron-right', 18)}</span></button></div>
       <h2>Without a connection</h2><div class="list"><button class="row" data-act="offline">${badge('download', '#1d8a4a')}<div><b>Offline maps</b><small>${offline.job ? 'Downloading' : offline.saved().length ? `${offline.saved().length} saved` : 'Save an area to use with no signal'}</small></div><span class="end">${icon('chevron-right', 18)}</span></button></div>
       <h2>In the sky</h2><div class="list"><button class="row" data-act="flights">${badge('plane', '#4b43c8')}<div><b>Live flights</b><small>See planes overhead and look up a flight</small></div><span class="end">${icon('chevron-right', 18)}</span></button></div>
       <h2>Appearance</h2>${seg('theme', settings.theme, [['auto', 'Automatic'], ['light', 'Light'], ['dark', 'Dark']])}
@@ -452,7 +457,7 @@ const VIEWS = {
       <h2>On the map</h2><div class="list">${toggle('transitSigns', 'Bus stop and station signs')}</div>
       <h2>Navigation</h2><div class="list">${toggle('voice', 'Voice guidance')}${toggle('cameras', 'Speed camera warnings')}${toggle('speedAlert', 'Tell me when I’m over the limit')}${islandRow()}${toggle('useTolls', 'Use toll roads')}${toggle('useHighways', 'Use motorways')}${toggle('useFerries', 'Use ferries')}</div>
       <p class="note">Cameras and limits come from the open map, so some are missing or out of date. Always follow the signs. Camera warnings stay off in France, Germany, Switzerland, Liechtenstein, Cyprus, North Macedonia and Kuwait, where they’re banned or restricted.</p>
-      ${updateBlock()}<h2>Your data</h2><div class="list"><button class="row wrap" data-act="wipe">${badge('trash-2', '#d5383d')}<div><b>Delete everything saved</b><small>Home, Work, saved places, where you parked, recents, offline maps, your list of road reports and drive times. Reports already shared stay until they expire.</small></div></button></div>
+      ${updateBlock()}<h2>Your data</h2><div class="list"><button class="row wrap" data-act="wipe">${badge('trash-2', '#d5383d')}<div><b>Delete everything saved</b><small>Home, Work, when you start, places from your calendar, saved places, where you parked, recents, offline maps, your list of road reports and drive times. Reports already shared stay until they expire.</small></div></button></div>
       <h2>Where the data comes from</h2>
       <p class="note" style="margin:0">Map: OpenStreetMap contributors, via OpenFreeMap. Search: Photon by komoot. Place details: Overpass API. Routes and speed limits: Valhalla, hosted by FOSSGIS. Hills: Terrain Tiles by Mapzen and others. Satellite: Esri World Imagery. Street photos: Panoramax. Other photos: Wikimedia Commons. Reviews: Mangrove. Road reports: other Route drivers. ${transit.ON ? 'Public transport: operators’ own timetables, through <a href="https://transitous.org/sources/" target="_blank" rel="noopener">Transitous</a>. ' : ''}Flights: adsb.lol, under the Open Database License. Usual flight routes and airline names: Virtual Radar Server’s standing data. Usual traffic: National Highways, Department for Transport, New York City and City of Chicago open data. Council borders: Office for National Statistics. Contains public sector information licensed under the Open Government Licence v3.0, and Ordnance Survey data © Crown copyright and database right.</p>`;
   },
@@ -697,9 +702,9 @@ async function enrich(v) {
   v.loading = false;
   if (t === token) rerender('place');
 }
-async function openDirections(to, mode = store.get('mode', 'drive')) {
+async function openDirections(to, mode = store.get('mode', 'drive'), more = {}) {
   if (mode === 'transit' && !transit.ON) mode = 'drive';
-  const v = { to, mode, from: me && { me: true, name: 'My location', coord: me.coord } };
+  const v = { to, mode, from: me && { me: true, name: 'My location', coord: me.coord }, ...more };
   if (!v.from) await locate().then(m => { v.from = { me: true, name: 'My location', coord: m.coord }; }).catch(e => toast(e.message));
   go('directions', v);
 }
@@ -717,6 +722,91 @@ async function getRoutes(v) {
   }
   if (t === token && view() === v) { items = []; clearPins(); VIEWS.directions(v); }
 }
+/* ---------- home, work and calendar ---------- */
+// Plans are worked out while the home panel is open, then kept for five minutes. Trip times are kept for half an hour.
+const day = { list: [], at: 0, busy: false, id: 0, trips: new Map() };
+const plansChanged = () => { day.at = 0; day.id++; day.busy = false; day.list = []; };
+const planMode = () => { const m = store.get('mode', 'drive'); return m === 'transit' ? 'drive' : m; };
+const calendarOn = () => plans.prefs().calendar && plans.calendarState() === 'on';
+function planned() {
+  const p = plans.prefs(), work = store.get('work', null), at = work && plans.nextWork(p), list = at ? [{ kind: 'work', title: 'Work', target: at, place: work }] : [];
+  if (calendarOn()) try { list.push(...plans.readEvents(JSON.parse(RouteNative.events(24))).map(e => ({ kind: 'event', ...e }))); } catch { /* the calendar didn't answer */ }
+  return list.sort((a, b) => a.target - b.target).slice(0, 3);
+}
+async function placeOf(text) {
+  const kept = store.get('eventPlaces', {}); if (kept[text]) return kept[text];
+  const at = me?.coord || store.get('home', null)?.coord, near = at && { lat: at[1], lng: at[0], zoom: 12 };
+  const p = await plans.findPlace(text, async t => (await api.search(t, near, undefined, true)).list);
+  if (p) store.set('eventPlaces', Object.fromEntries([[text, slim(p)], ...Object.entries(kept)].slice(0, 30)));
+  return p;
+}
+/** How long a trip takes for any departure, with the usual traffic where it has been measured. */
+async function tripTime(from, to, mode) {
+  const k = [from.map(x => x.toFixed(3)), to.map(x => x.toFixed(4)), mode, settings.useTolls, settings.useHighways, settings.useFerries].join(), had = day.trips.get(k);
+  if (had && Date.now() - had.at < 18e5) return had;
+  const [r] = await api.route(from, to, mode, settings); // asked just as the directions panel does, so both give the same time
+  if (mode === 'drive' && !r.offline) await traffic.prepare(r).catch(() => {});
+  const known = r.known >= 0.1, t = { at: Date.now(), known, seconds: known ? d => traffic.predict(r, d).seconds : () => r.seconds };
+  day.trips.set(k, t); if (day.trips.size > 12) day.trips.delete(day.trips.keys().next().value); return t;
+}
+async function loadPlans() {
+  if (day.busy || nav || document.hidden || Date.now() - day.at < 3e5) return;
+  const id = day.id, list = planned(), had = new Map(day.list.map(x => [x.target + x.title + (x.text || ''), x])), home = store.get('home', null);
+  day.at = Date.now(); if (!list.length) { if (day.list.length) { day.list = []; rerender('home'); } return; }
+  day.busy = true; day.list = list.map(x => had.get(x.target + x.title + (x.text || '')) || { ...x, state: 'wait' });
+  const next = []; if (view().name === 'home' && !view().q) setTimeout(() => rerender('home'));
+  for (const x of list) {
+    try {
+      x.place ||= await placeOf(x.text); x.start = plans.startFor(x.target, me?.coord, home); x.mode = planMode();
+      x.state = !x.place ? 'lost' : !x.start ? 'where' : plans.there(x.start, x.place) ? 'there' : 'ok';
+      if (x.state === 'ok') x.trip = await tripTime(x.start.coord, x.place.coord, x.mode);
+    } catch (e) { x.state = e.code === 442 || e.code === 154 || e.code === 171 ? 'noway' : 'failed'; }
+    if (id !== day.id) return; next.push(x);
+  }
+  day.busy = false; await untouched(); if (id !== day.id) return;
+  day.list = next.filter(x => !(x.kind === 'work' && x.state === 'there')); if (!view().q) rerender('home');
+}
+const dayName = ms => (new Date(ms).toDateString() === new Date().toDateString() ? '' : ' tomorrow');
+const fullName = p => (!p.address ? p.name : p.address.includes(p.name) ? p.address : p.name + ', ' + p.address);
+const MODES = { drive: 'drive', walk: 'walk', bike: 'cycle' };
+function leaving(secondsAt, target) {
+  const leave = plans.leaveBy(secondsAt, target, plans.prefs().early), now = Date.now(), late = leave < now - 60000, at = late ? now : leave, secs = secondsAt(new Date(at));
+  return { late, leave, secs, arrive: at + secs * 1000 };
+}
+function comingUp() {
+  const list = day.list.filter(x => x.target > Date.now()); if (!list.length) return '';
+  const row = x => {
+    const due = `${hourText(new Date(x.target))}${dayName(x.target)}`, spot = x.kind === 'event' && x.place ? ' to ' + fullName(x.place) : '';
+    const l = x.trip && leaving(x.trip.seconds, x.target);
+    const text = l ? `${fmtTime(l.secs)} ${MODES[x.mode]} from ${x.start.name}${spot}` : { wait: 'Working out when to leave…', lost: `Couldn’t find “${x.text}” on the map. Tap to search for it.`, where: watchId != null ? 'Finding where you are…' : 'Turn on location to see when to leave', there: 'You’re already there', noway: `No way to ${MODES[x.mode] || 'get'} there was found`, failed: 'The time to leave didn’t load' }[x.state] || '';
+    return `<button class="row wrap" data-act="${x.state === 'wait' ? 'planwait' : x.state === 'failed' ? 'planretry' : 'plan'}" data-i="${ref(x)}">${badge(x.kind === 'work' ? 'briefcase' : 'calendar', '#0a6cf0')}<div><b>${esc(x.title)}</b><small>${due}${l?.late ? `. You’d get there around ${hourText(new Date(l.arrive))}` : ''}</small><small>${esc(text)}</small></div>${l ? `<span class="end by${l.late ? ' now' : ''}">${l.late ? 'Leave<b>Now</b>' : `Leave by<b>${hourText(new Date(l.leave))}</b>`}</span>` : ''}</button>`;
+  };
+  const known = list.some(x => x.trip?.known);
+  return `<div class="head"><h2>Coming up</h2><button class="link" data-act="plans">Edit</button></div><div class="list">${list.map(row).join('')}</div>${list.some(x => x.trip) ? `<p class="note">${known ? 'Uses traffic that’s usual for that time, where it’s been measured.' : 'Uses usual road speeds.'} Today’s jams aren’t included.</p>` : ''}`;
+}
+setInterval(() => { const v = view(); if (v.name === 'home' && !v.q && !nav && !document.hidden && !touching && (day.list.length || calendarOn())) rerender('home'); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !nav && calendarOn()) { day.at = 0; if (!view().q) rerender('home'); } }); // the calendar may have changed meanwhile
+/** On the directions panel, when they came from a plan. */
+function byCard(v) {
+  if (!v.by || v.by.target < Date.now()) return '';
+  const r = v.routes[v.sel], l = leaving(r.forecast && r.pieces ? d => traffic.predict(r, d).seconds : () => r.seconds, v.by.target), t = hourText(new Date(v.by.target)) + dayName(v.by.target);
+  return `<h2>${esc(v.by.title)}, ${t}</h2><div class="list"><div class="row wrap">${badge('clock', l.late ? '#d5383d' : '#1d8a4a')}<div><b>${l.late ? 'Leave now' : 'Leave by ' + hourText(new Date(l.leave)) + dayName(l.leave)}</b><small>${l.late ? `You’d get there around ${hourText(new Date(l.arrive))}` : `Takes about ${fmtTime(l.secs)} then, getting there around ${hourText(new Date(l.arrive))}`}</small></div></div></div>`;
+}
+function plansView(v, again) {
+  if (!again) head.innerHTML = titleBar('Home, Work and calendar', 'So Route can say when to leave');
+  const p = plans.prefs(), cal = plans.calendarState(), spot = (key, label, ic) => { const s = store.get(key, null); return `<div class="row-wrap"><button class="row wrap" data-act="set" data-key="${key}">${badge(ic, '#0a6cf0')}<div><b>${label}</b><small>${s ? esc(fullName(s)) : 'Set address'}</small></div></button>${s ? `<button class="del" data-act="dropspot" data-key="${key}" aria-label="Remove ${label}">${icon('trash-2', 18)}</button>` : ''}</div>`; };
+  const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  body.innerHTML = `<div class="list">${spot('home', 'Home', 'house')}${spot('work', 'Work', 'briefcase')}</div>
+    <h2>When you start work</h2>${store.get('work', null) ? `<input class="time" id="workat" type="time" aria-label="Start time" value="${esc(p.workAt)}" style="margin-top:0"><div class="seg days" role="group" aria-label="Days you work" style="margin-top:8px">${names.map((n, i) => `<button data-act="day" data-n="${i}" aria-label="${n}" aria-pressed="${p.days.includes(i)}">${n[0]}</button>`).join('')}</div>` : '<p class="note" style="margin-top:0">Set your work address first.</p>'}
+    <h2>Aim to get there</h2><div class="seg" role="group" aria-label="Aim to get there">${[0, 5, 10, 15].map(n => `<button data-act="early" data-n="${n}" aria-pressed="${p.early === n}">${n ? n + ' min early' : 'On time'}</button>`).join('')}</div>
+    <h2>Calendar</h2>${cal === 'none' ? '<p class="note" style="margin-top:0">Reading your calendar needs the Route app on Android.</p>' : cal === 'old' ? `<div class="list"><div class="row wrap"><div><b>This needs the newer Route app</b><small>Install it again from Route’s website and your saved places stay.${siteLink()}</small></div></div></div>` : `<div class="list"><button class="row" role="switch" aria-checked="${calendarOn()}" data-act="calendar"><div>Show events from my calendar</div><span class="switch"></span></button></div>`}
+    <p class="note">Route looks at events in the next 24 hours that have a time and a place. Your calendar stays on your phone. Only the place is sent, to the map services that find it and work out the way. Trips for tomorrow are timed from Home.</p>`;
+  const t = $('workat'); if (t) t.onchange = () => { plans.savePrefs({ workAt: t.value }); plansChanged(); };
+}
+window.onRouteCalendar = ok => {
+  if (ok) { plans.savePrefs({ calendar: true }); plansChanged(); } else toast('Calendar is blocked. Allow it for Route in your phone’s app settings.');
+  rerender('plans');
+};
 /* ---------- public transport ---------- */
 const chip = l => `<span class="line" style="background:${l.bg};color:${l.ink}">${icon(l.icon, 15)}${esc(l.line)}</span>`;
 const tracked = (live, late) => (!live ? 'Timetable' : late > 0 ? `Live, ${late} min late` : late < 0 ? `Live, ${-late} min early` : 'Live, on time');
@@ -852,6 +942,20 @@ const ACTIONS = {
   park: () => { if (park(me)) toast('Parking spot saved'); rerender('home'); },
   unpark: () => { parkUntil = 0; store.set('parked', null); drawCar(); back(); },
   offline: () => go('offline'),
+  plans: () => go('plans'),
+  plan: (el, x) => {
+    if (!x.place) return go('home', { q: x.text }, 'full');
+    openDirections(slim(x.place), x.mode || planMode(), { ...(x.start?.home ? { from: { ...slim(store.get('home', x.start)), name: 'Home', coord: x.start.coord } } : {}), by: { target: x.target, title: x.title }, when: 'arrive', time: x.target - plans.prefs().early * 60000 });
+  },
+  dropspot: el => { store.set(el.dataset.key, null); plansChanged(); rerender('plans'); },
+  day: el => { const n = +el.dataset.n, d = plans.prefs().days; plans.savePrefs({ days: d.includes(n) ? d.filter(x => x !== n) : [...d, n] }); plansChanged(); rerender('plans'); },
+  early: el => { plans.savePrefs({ early: +el.dataset.n }); plansChanged(); rerender('plans'); },
+  calendar: () => {
+    if (plans.prefs().calendar && plans.calendarState() === 'on') { plans.savePrefs({ calendar: false }); store.set('eventPlaces', {}); plansChanged(); return rerender('plans'); }
+    if (plans.calendarState() === 'on') window.onRouteCalendar(true); else RouteNative.askCalendar();
+  },
+  planwait: () => {},
+  planretry: () => { plansChanged(); rerender('home'); },
   flights: () => go('flights'),
   flight: (el, p) => openFlight(p),
   findflight: () => findFlight(view()),
@@ -880,7 +984,7 @@ const ACTIONS = {
   board: () => { const v = view(); v.board = undefined; loadBoard(v); rerender('place'); },
   mode: el => { const v = view(); v.mode = el.dataset.mode; store.set('mode', v.mode); refreshRoutes(v); },
   end: el => go('pick', { pick: el.dataset.end }, 'full'),
-  swap: () => { const v = view(); if (!v.from) return; [v.from, v.to] = [v.to, v.from]; refreshRoutes(v); },
+  swap: () => { const v = view(); if (!v.from) return; v.by = null; [v.from, v.to] = [v.to, v.from]; refreshRoutes(v); },
   sel: el => { const v = view(); v.sel = +el.dataset.n; v.picked = true; if (v.traffic === 'ready') v.ahead = traffic.dayAhead(v.routes[v.sel]); rerender('directions'); },
   leave: el => { const v = view(), i = +el.dataset.n; v.leave = i ? v.ahead[i].at : null; forecast(v); rerender('directions'); },
   photo: (el, x) => openPhoto(x),
@@ -894,15 +998,15 @@ const ACTIONS = {
     if (key === 'sat') { satellite = val === 'sat'; applyStyle(); } else { saveSettings({ [key]: val }); if (key === 'theme') applyStyle(); }
     rerender('settings');
   },
-  wipe: () => ask('Delete everything saved?', 'Home, Work, saved places, where you parked, recents, offline maps, your list of road reports and drive times will be removed from this device. This can’t be undone.', 'Delete', () => {
-    parkUntil = 0; ['home', 'work', 'saved', 'recents', 'marks', 'drives', 'device', 'parked'].forEach(k => localStorage.removeItem('route.' + k)); drawMarks(); drawCar();
+  wipe: () => ask('Delete everything saved?', 'Home, Work, when you start, places from your calendar, saved places, where you parked, recents, offline maps, your list of road reports and drive times will be removed from this device. This can’t be undone.', 'Delete', () => {
+    parkUntil = 0; ['home', 'work', 'saved', 'recents', 'marks', 'drives', 'device', 'parked', 'plans', 'eventPlaces'].forEach(k => localStorage.removeItem('route.' + k)); plansChanged(); drawMarks(); drawCar();
     offline.clear().then(() => { applyStyle(); rerender('settings'); toast('Deleted.'); }).catch(() => toast('The offline maps couldn’t be deleted.'));
   }),
 };
 function finishPick(p) {
   const { pick } = view();
-  if (pick === 'home' || pick === 'work') { if (!p.me) store.set(pick, p); } else {
-    const v = stack[stack.length - 2]; v[pick] = p; v.routes = v.trips = null; v.error = null;
+  if (pick === 'home' || pick === 'work') { if (!p.me) { store.set(pick, p); plansChanged(); } } else {
+    const v = stack[stack.length - 2]; v[pick] = p; if (pick === 'to') v.by = null; v.routes = v.trips = null; v.error = null;
     if (!p.me) remember(p);
   }
   back();

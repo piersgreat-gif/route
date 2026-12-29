@@ -1,7 +1,7 @@
 # Builds website\route.apk from the app's own files, using only the Android SDK already installed.
 # Raise $code by one for every version you give people, or phones will refuse the update.
 $ErrorActionPreference = 'Stop'
-$code = 10; $name = '0.5.0'
+$code = 12; $name = '0.5.2'
 # Where the website folder is online, such as https://example.com/ (ends in a slash). Updates stay off while this is empty,
 # and phones only learn the address from an installed app, so set it before giving the app to people.
 $site = 'https://route.getroute.workers.dev/'
