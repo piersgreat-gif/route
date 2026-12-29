@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Route for Android</title>
+<meta name="description" content="A free navigation app for Android. Lane guidance, 3D maps, satellite and speed limits, with no account and no adverts.">
+<meta name="theme-color" content="#14533a">
+<link rel="icon" href="img/icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4ef,#14171b);--ink:light-dark(#17211c,#eef1ef);--soft:light-dark(#4d5a53,#aab4ae);--panel:light-dark(#fff,#1e2328);--sign:#14533a;--amber:#ffb020}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,Roboto,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol{margin:0}
+h1{font-size:clamp(38px,5.6vw,60px);line-height:1.04;letter-spacing:-.025em;font-weight:750}
+h2{font-size:clamp(29px,3.6vw,42px);line-height:1.1;letter-spacing:-.02em;font-weight:750;text-wrap:balance}
+h3{font-size:21px;line-height:1.25}
+a{color:inherit}
+img,video{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+.band{padding-block:clamp(48px,7vw,96px);padding-inline:max(5vw,18px)}
+.in{max-width:1160px;margin:auto}
+.hero{background:linear-gradient(170deg,#1b6a4a,var(--sign) 60%);color:#fff;padding-block:22px 0;overflow:clip}
+nav{display:flex;align-items:center;gap:22px}
+nav a{text-decoration:none;padding-block:10px}
+nav .logo{display:flex;align-items:center;gap:10px;font-weight:750;font-size:21px;margin-right:auto}
+.logo img{width:36px;border-radius:10px}
+.top{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center}
+.say{display:grid;gap:22px;justify-items:start;padding-block:48px}
+.say p{font-size:19px;max-width:32em;color:#dcebe3}
+.get{display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:0 28px;border-radius:18px;background:var(--amber);color:#1d1503;font-weight:700;font-size:19px;text-decoration:none}
+.get:hover{background:#ffc04d}
+.say .small{font-size:15px}
+.phones{display:flex;justify-content:center;gap:22px;height:620px;padding-top:36px}
+.phone{flex:none;width:272px;height:max-content;border-radius:40px;padding:8px;background:#0b0e10;box-shadow:0 0 0 1px #ffffff2e,0 30px 60px #0005}
+.phone>*{width:100%;height:auto;border-radius:32px;aspect-ratio:400/860;object-fit:cover}
+.phones .phone+.phone{margin-top:76px}
+.row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;margin-top:40px}
+figure{margin:0;display:grid;gap:16px;align-content:start}
+figure .shot{height:430px;border-radius:26px;overflow:hidden;background:var(--panel)}
+figure img{width:100%;height:100%;object-fit:cover;object-position:top}
+figure .low{object-position:bottom}
+figcaption{display:grid;gap:6px}
+figcaption p,.soft{color:var(--soft)}
+.now{background:var(--panel)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px)}
+.two>div{display:grid;gap:18px;align-content:start}
+ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}
+li b{display:block}
+ol{padding:0;list-style:none;counter-reset:s;display:grid;gap:22px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:36px}
+ol li{counter-increment:s;display:grid;gap:8px;align-content:start}
+ol li::before{content:counter(s);width:46px;height:46px;border-radius:14px;background:var(--sign);color:#fff;font-weight:750;font-size:21px;display:grid;place-items:center}
+.end{background:var(--sign);color:#fff}
+.end .in{display:grid;gap:22px;justify-items:start}
+footer{font-size:15px;color:#cfe2d8;border-top:1px solid #ffffff2b;padding-top:22px;margin-top:26px;width:100%}
+@media(max-width:860px){
+ .top,.two{grid-template-columns:minmax(0,1fr);gap:0}.two{gap:44px}
+ .say{padding-block:34px 0}
+ .phones{height:470px;gap:14px;padding-top:34px}
+ .phone{width:min(46vw,250px);border-radius:30px;padding:6px}.phone>*{border-radius:25px}
+ .phones .phone+.phone{margin-top:48px}
+ .row{grid-template-columns:repeat(3,min(76vw,300px));overflow-x:auto;gap:18px;margin-inline:calc(-1*max(5vw,18px));padding-inline:max(5vw,18px);scroll-snap-type:x proximity;scroll-padding-inline:18px}
+ .row figure{scroll-snap-align:start}
+ ol{grid-template-columns:minmax(0,1fr)}
+ ol li{grid-template-columns:46px minmax(0,1fr);column-gap:16px}ol li::before{grid-row:span 2}
+ nav a:not(.logo){font-size:15px}nav{gap:16px}
+}
+</style>
+</head>
+<body>
+<header class="hero band">
+<div class="in">
+<nav><a class="logo" href="#top" id="top"><img src="img/icon.png" alt="">Route</a><a href="#install">Install</a><a href="#early">What’s missing</a></nav>
+<div class="top">
+<div class="say">
+<h1>Know your lane before the junction</h1>
+<p>Route is a free navigation app for Android. It shows which lane to be in, the speed limit and the road ahead in 3D. No account and no adverts.</p>
+<a class="get" href="route.apk" download>Download for Android</a>
+<p class="small">Early version 0.5.0 · about 1 MB · Android 8 or newer</p>
+</div>
+<div class="phones">
+<div class="phone"><video src="img/lanes.mp4" poster="img/lanes.jpg" muted loop playsinline autoplay aria-label="Route at night showing the three left lanes to use on a motorway"></video></div>
+<div class="phone"><img src="img/drive.jpg" alt="Route in daylight with the route in blue between 3D buildings" width="544" height="1170"></div>
+</div>
+</div>
+</div>
+</header>
+
+<main>
+<section class="band"><div class="in">
+<h2>Plan it, see it, drive it</h2>
+<div class="row" tabindex="0" role="group" aria-label="Features">
+<figure><div class="shot"><img class="low" src="img/routes.jpg" alt="Directions with three ways to travel and a list of routes" loading="lazy"></div><figcaption><h3>Pick your way there</h3><p>Compare routes by car, on foot or by bike, and see which ones have tolls.</p></figcaption></figure>
+<figure><div class="shot"><img src="img/sat.jpg" alt="Satellite view of Manhattan with places labelled" loading="lazy"></div><figcaption><h3>See it from above</h3><p>Switch to satellite, or tilt the map to see buildings in 3D.</p></figcaption></figure>
+<figure><div class="shot"><img class="low" src="img/place.jpg" alt="A page about the Eiffel Tower with street photos" loading="lazy"></div><figcaption><h3>Look before you go</h3><p>Street photos, facts and open reviews, wherever people have added them.</p></figcaption></figure>
+</div>
+</div></section>
+
+<section class="band now" id="early"><div class="in two">
+<div><h2>What works today</h2><ul>
+<li><b>Spoken directions</b><span class="soft">Turn by turn, and your music gets quieter while it talks.</span></li>
+<li><b>Lanes and speed limits</b><span class="soft">Shown wherever the open map has them.</span></li>
+<li><b>Keeps going in the background</b><span class="soft">Switch apps or lock your phone and Route still follows the drive and talks. On Android 16, your next turn can also show in the status bar, Now Bar or island, if your phone allows it.</span></li>
+<li><b>Speed cameras and speed alerts</b><span class="soft">A warning before cameras on the open map, and a nudge when you’re over the limit.</span></li>
+<li><b>Stops along the way</b><span class="soft">Find petrol, food or a charger near your route, see the extra time, and carry on afterwards.</span></li>
+<li><b>Share your arrival time</b><span class="soft">Send a live link so someone can follow your drive until you arrive, or a message that’s sent once.</span></li>
+<li><b>Where you parked</b><span class="soft">Route saves the spot at the end of a drive and walks you back.</span></li>
+<li><b>Shared road reports</b><span class="soft">Report a crash, hazard, roadworks or closed road, and other Route drivers nearby can see it and confirm it.</span></li>
+<li><b>Live flights</b><span class="soft">Open them from settings to see planes overhead, tap one for its height, speed and path, or look up a flight number.</span></li>
+<li><b>Usual traffic</b><span class="soft">Predicted from measured speeds on England’s main roads, council A roads across Britain, and some roads in New York and Chicago. Everywhere else uses usual road speeds.</span></li>
+<li><b>Light and dark</b><span class="soft">For driving by day or at night.</span></li>
+</ul></div>
+<div><h2>What’s missing for now</h2><ul>
+<li><b>No live traffic</b><span class="soft">Predictions know the usual rush hour, not today’s jams or crashes. We won’t guess and call it live.</span></li>
+<li><b>Not many drivers yet</b><span class="soft">Reports only show up where someone using Route has added one.</span></li>
+<li><b>Some cameras are missing</b><span class="soft">Volunteers map them, so expect gaps, and no mobile vans. Camera warnings stay off in France, Germany, Switzerland, Liechtenstein, Cyprus, North Macedonia and Kuwait, where they’re banned or restricted.</span></li>
+<li><b>No bus or train times</b><span class="soft">Stops and stations are on the map, but Route can’t plan a trip by public transport yet.</span></li>
+<li><b>Offline maps have limits</b><span class="soft">You choose areas to save first, up to 50 MB each. Without signal you get the map, search by name and directions inside an area, but no house numbers, lanes, speed limits, photos or shared reports.</span></li>
+<li><b>Flights have gaps</b><span class="soft">Planes only show where a volunteer’s receiver can hear them, so expect holes over oceans and quiet areas. Where a flight is going comes from a list of usual routes. There’s a daily limit on lookups too, roughly two hours of watching.</span></li>
+<li><b>Not much road testing</b><span class="soft">This is a very early version. Follow the signs and the road, not just the screen.</span></li>
+</ul></div>
+</div></section>
+
+<section class="band" id="install"><div class="in">
+<h2>Install it in three steps</h2>
+<ol>
+<li><h3>Download Route</h3><p class="soft">Open this page on your Android phone and tap the download button.</p></li>
+<li><h3>Say yes to your browser</h3><p class="soft">Route isn’t on Google Play, so Android will warn you and ask to allow apps from your browser. You can turn that off again afterwards.</p></li>
+<li><h3>Turn on location</h3><p class="soft">Open Route and allow your precise location, so it can follow your drive.</p></li>
+</ol>
+</div></section>
+
+<section class="band now"><div class="in two">
+<div><h2>Your trips stay yours</h2></div>
+<div><p>Route has no accounts and keeps no record of where you go. Saved places and parking spots stay on your phone. It only uses your location in the background from tapping Go until the drive ends, plus up to three minutes to remember where you park, and shows a notification the whole time.</p>
+<p class="soft">Live sharing is off unless you turn it on for a drive. While it’s on, Route’s server holds your latest position, destination and arrival time in memory, and anyone with the link can see them. Your position is deleted when you arrive or stop sharing, or after 30 minutes without hearing from your phone.</p>
+<p class="soft">When you report something, its place and time go to Route’s server so other drivers can see it, along with scrambled codes for your phone and connection that help stop fakes. All of that is deleted within a couple of hours of the report running out, apart from the phone code of anyone whose reports get checked by other drivers, which goes after 60 days. To show reports near you, the app sends your position rounded to about 10 km, and Route doesn’t save it.</p>
+<p class="soft">To draw the map, search and find a way there, your phone asks independent map services directly. They see what they need to answer, such as your start and destination, or the road you’re taking when it looks for speed cameras. With Flights open, adsb.lol gets the middle of your map, rounded to about 1 km.</p></div>
+</div></section>
+</main>
+
+<section class="band end"><div class="in">
+<h2>Ready when you are</h2>
+<a class="get" href="route.apk" download>Download for Android</a>
+<footer>Screens are from the real app on simulated drives. Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://openfreemap.org">OpenFreeMap</a> and <a href="https://openmaptiles.org/">OpenMapTiles</a>. Satellite imagery © Esri, Vantor, Earthstar Geographics and the GIS User Community. Flights: <a href="https://www.adsb.lol">adsb.lol</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database License</a>. Usual flight routes: Virtual Radar Server standing data. Usual traffic from National Highways, Department for Transport, New York City and City of Chicago open data. Contains public sector information licensed under the <a href="https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/">Open Government Licence v3.0</a>. Council borders: Office for National Statistics, contains Ordnance Survey data © Crown copyright and database right.</footer>
+</div></section>
+<script>
+{ const v = document.querySelector('video'), m = matchMedia('(prefers-reduced-motion: reduce)'); const set = () => m.matches ? v.pause() : v.play().catch(() => {}); set(); m.addEventListener('change', set); }
+</script>
+</body>
+</html>

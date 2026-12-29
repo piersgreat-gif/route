@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Live arrival time · Route</title>
+<meta property="og:title" content="Live arrival time">
+<meta property="og:description" content="See when they’ll get there.">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#14533a">
+<link rel="icon" href="img/icon.png">
+<link rel="stylesheet" href="live/maplibre-gl.css">
+<style>
+:root{color-scheme:light dark;--ink:light-dark(#17191c,#f3f5f7);--dim:light-dark(#555b65,#b1b8c3);--glass:light-dark(#f8f9fbc7,#1a1e26bd);--edge:light-dark(#ffffffbf,#ffffff21);--bg:light-dark(#f3f2ef,#1f2226)}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,Roboto,"Segoe UI",sans-serif}
+#map{position:fixed;inset:0}
+.glass{position:fixed;background:var(--glass);backdrop-filter:blur(26px) saturate(1.8);-webkit-backdrop-filter:blur(26px) saturate(1.8);border:1px solid var(--edge);box-shadow:0 8px 30px #0003}
+#card{left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:440px;margin:auto;border-radius:28px;padding:20px 22px 18px;max-height:70vh;overflow:auto}
+h1,p{margin:0;overflow-wrap:anywhere}
+h1{font-size:34px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#to{font-weight:600;margin-bottom:4px}
+#left{font-size:18px;margin-top:4px}
+#seen{display:flex;gap:8px;align-items:center;color:var(--dim);font-size:14px;margin-top:12px}
+#seen::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#1d9a50}
+#seen.old::before{background:#e08a00}
+#note{color:var(--dim);font-size:13px;margin-top:6px}
+#note a{color:inherit;display:inline-block;padding:4px 0}
+.over #seen,.over #left:empty,.wait #seen,#via:empty{display:none}
+#centre{right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));min-height:48px;padding:0 18px;border-radius:24px;color:inherit;font:600 15px system-ui,Roboto,sans-serif;cursor:pointer}
+#centre[hidden]{display:none}
+:focus-visible{outline:3px solid #0a6cf0;outline-offset:2px}
+.car{width:38px;height:38px;border-radius:50%;background:#0a6cf0;border:4px solid #fff;box-shadow:0 3px 12px #0006;display:grid;place-items:center}
+.car svg{width:18px;fill:#fff}
+.car.old{background:#7b828d}
+.end{width:34px;height:34px;border-radius:50% 50% 50% 0;rotate:-45deg;background:#d5383d;border:3px solid #fff;box-shadow:0 3px 12px #0006}
+.end::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff}
+</style>
+</head>
+<body class="wait">
+<div id="map" role="application" aria-label="Map of where they are"></div>
+<button id="centre" class="glass" hidden>Show both</button>
+<main id="card" class="glass">
+<p id="to">Route</p>
+<h1 id="when">Finding the trip</h1>
+<p id="left"></p><p id="via"></p>
+<p id="seen"></p>
+<p id="note"></p>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id), id = location.hash.slice(1), EVERY = 10000;
+const put = (el, text) => { if ($(el).textContent !== text) $(el).textContent = text; }; // text only: names come from someone else's phone
+const miles = /-(GB|US)$/i.test(navigator.language), about = 'An estimate, without live traffic.';
+const time = s => { const m = Math.max(1, Math.round(s / 60)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`; };
+const far = m => { const d = m / (miles ? 1609.344 : 1000); return `${d < 10 ? d.toFixed(1) : Math.round(d)} ${miles ? 'mi' : 'km'}`; };
+const ago = ms => { const s = Math.round(ms / 1000); return s < 60 ? `${Math.max(1, s)} ${s <= 1 ? 'second' : 'seconds'}` : `${Math.round(s / 60)} ${s < 90 ? 'minute' : 'minutes'}`; };
+const clock = t => { const d = new Date(t), today = new Date().toDateString() === d.toDateString(); return (today ? '' : d.toLocaleDateString(undefined, { weekday: 'short' }) + ' ') + d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); };
+
+let trip = null, gotAt = 0, failed = false, over = false, map = null, car = null, end = null, follow = true, gliding = 0;
+
+function finish(title, sub) {
+  over = true; trip = null; document.body.className = 'over'; put('to', 'Route'); put('when', title); put('left', sub); put('via', ''); put('note', '');
+  car?.remove(); end?.remove(); $('centre').hidden = true; car = end = null; document.title = title;
+}
+function draw() {
+  if (!trip) return;
+  const age = trip.age + performance.now() - gotAt, old = age > 60000, left = (trip.arrive - Date.now() - skew) / 1000;
+  document.body.className = ''; $('seen').className = old ? 'old' : ''; car?.getElement().classList.toggle('old', old);
+  put('to', `On the way to ${trip.dest.name}`);
+  put('when', trip.resting ? 'At a stop' : left < -60 ? 'Should be there soon' : `Arriving ${clock(trip.arrive)}`);
+  put('left', trip.resting ? `${far(trip.meters)} to go` : left < -60 ? '' : `${time(left)}, ${far(trip.meters)} to go`);
+  put('via', trip.via && !trip.resting ? `Stopping at ${trip.via} first` : '');
+  put('seen', failed ? `You’re offline. Last seen ${ago(age)} ago` : old ? `Last heard from ${ago(age)} ago. They may have no signal` : `Updated ${ago(age)} ago`);
+  put('note', about); document.title = `${$('when').textContent} · Route`;
+}
+let skew = 0, missed = 0;
+const asking = () => !document.hidden && (!over || (missed && missed < 6));
+async function look() {
+  try {
+    const r = await fetch('api/live/' + id, { signal: AbortSignal.timeout(8000), cache: 'no-store' });
+    if (r.status === 404) { // the server may just have restarted, in which case their phone's next update brings the trip back
+      missed++; if (!trip || missed > 5) finish('This link has ended', 'Sharing stopped, or their phone was out of touch for half an hour.'); else draw();
+      return;
+    }
+    if (!r.ok) throw 0;
+    const t = await r.json(); failed = false; missed = 0; over = false;
+    if (t.state === 'arrived') return finish('They’ve arrived', t.dest.name);
+    if (t.state === 'stopped') return finish('Sharing has stopped', 'They’ve ended the trip or turned sharing off.');
+    const server = Date.parse(r.headers.get('date')); skew = Math.abs(server - Date.now()) > 90000 ? server - Date.now() : 0; // this phone's clock may be wrong
+    const first = !trip; trip = t; gotAt = performance.now(); draw(); if (map) move(first); else if (first && ready) openMap().catch(() => { map = null; });
+  } catch { failed = true; if (trip) draw(); else { put('when', 'Can’t connect'); put('left', 'Trying again'); } }
+}
+const pad = () => ({ top: 80, left: 60, right: 60, bottom: $('card').offsetHeight + 60 });
+function both(ms = 1200) { if (trip) map.fitBounds([[Math.min(trip.coord[0], trip.dest.coord[0]), Math.min(trip.coord[1], trip.dest.coord[1])], [Math.max(trip.coord[0], trip.dest.coord[0]), Math.max(trip.coord[1], trip.dest.coord[1])]], { padding: pad(), maxZoom: 15.5, duration: ms }); }
+function move(first) {
+  if (!car) {
+    const a = document.createElement('div'); a.className = 'car'; a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 21 22l-9-5-9 5z"/></svg>';
+    car = new gl.Marker({ element: a, rotationAlignment: 'map' }).setLngLat(trip.coord).addTo(map);
+    const b = document.createElement('div'), pin = document.createElement('div'); pin.className = 'end'; b.append(pin); end = new gl.Marker({ element: b, anchor: 'bottom' }).setLngLat(trip.dest.coord).addTo(map);
+  }
+  end.setLngLat(trip.dest.coord); if (trip.heading != null) car.setRotation(trip.heading);
+  const from = car.getLngLat(), [x, y] = trip.coord, mine = ++gliding, t0 = performance.now(), ms = first || matchMedia('(prefers-reduced-motion: reduce)').matches || Math.hypot(x - from.lng, y - from.lat) > .03 ? 1 : 2500;
+  const step = t => { if (mine !== gliding || !car) return; const k = Math.min(1, Math.max(0, t - t0) / ms), e = k * k * (3 - 2 * k); car.setLngLat([from.lng + (x - from.lng) * e, from.lat + (y - from.lat) * e]); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step); if (follow) both(first ? 0 : 1500);
+}
+let gl, ready = false;
+async function openMap() {
+  gl = await import('./live/maplibre-gl.mjs'); const { buildStyle, loadImages } = await import('./live/map-style.js');
+  gl.setWorkerUrl(new URL('live/maplibre-gl-worker.mjs', location.href).href);
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  map = new gl.Map({ container: 'map', style: buildStyle({ dark: dark.matches }), center: trip?.coord || [0, 25], zoom: trip ? 12 : 1.4, attributionControl: false, pixelRatio: Math.min(devicePixelRatio, 2) });
+  map.addControl(new gl.AttributionControl({ compact: true }), 'top-left');
+  map.on('style.load', async () => { for (const [n, img, o] of await loadImages()) if (!map.hasImage(n)) map.addImage(n, img, o); });
+  dark.addEventListener('change', () => map.setStyle(buildStyle({ dark: dark.matches }), { diff: false }));
+  for (const e of ['dragstart', 'zoomstart']) map.on(e, x => { if (x.originalEvent && trip) { follow = false; $('centre').hidden = false; } });
+  $('centre').onclick = () => { follow = true; $('centre').hidden = true; both(); };
+  if (trip) move(true);
+}
+if (!/^[\w-]{22}$/.test(id)) finish('This link isn’t complete', 'Ask them to send it again.');
+else {
+  await look(); ready = true;
+  if (!over) openMap().catch(() => { map = null; }); // an old phone may not manage the map; the arrival time still works
+  // Asks only while someone is actually looking at the page.
+  setInterval(() => { if (asking()) look(); }, EVERY); setInterval(draw, 1000);
+  document.addEventListener('visibilitychange', () => { if (asking()) look(); });
+}
+addEventListener('hashchange', () => location.reload());
+</script>
+</body>
+</html>

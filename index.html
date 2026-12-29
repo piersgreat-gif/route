@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>Route</title>
+<meta name="description" content="Maps and turn-by-turn navigation built on live OpenStreetMap data.">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="vendor/maplibre-gl.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="map" aria-label="Map"></div>
+
+<div id="controls">
+  <div class="ctl-group glass">
+    <button id="btn-layers" aria-label="Map type and settings"></button>
+    <button id="btn-3d" aria-label="3D buildings"></button>
+    <button id="btn-locate" aria-label="Show my location"></button>
+  </div>
+  <button id="btn-compass" class="ctl-round glass" aria-label="Face north" hidden><span class="needle"></span></button>
+</div>
+<button id="btn-area" class="pill glass" hidden>Search this area</button>
+
+<section id="sheet" class="glass" aria-label="Search and directions">
+  <div id="grab"><span></span></div>
+  <div id="sheet-head"></div>
+  <div id="sheet-body"></div>
+</section>
+
+<div id="nav" hidden>
+  <div id="nav-top" aria-live="polite">
+    <div id="nav-main"><div id="nav-icon"></div><div class="nav-text"><div id="nav-dist"></div><div id="nav-road"></div></div></div>
+    <div id="nav-lanes" hidden></div>
+    <div id="nav-then" hidden></div>
+  </div>
+  <div id="nav-alert" role="alert" hidden></div>
+  <div id="nav-ask" class="glass" hidden></div>
+  <div id="nav-speed"><div id="limit" hidden aria-label="Posted speed limit"></div><div id="speed" class="glass"><b>–</b><small></small></div></div>
+  <div id="nav-side">
+    <button id="btn-voice" class="ctl-round glass" aria-label="Voice guidance"></button>
+    <button id="btn-overview" class="ctl-round glass" aria-label="Show whole route"></button>
+    <button id="btn-trip" class="ctl-round glass" aria-label="Add a stop or share your arrival time"></button>
+    <button id="btn-report" class="ctl-round report" aria-label="Mark something on the road"></button>
+  </div>
+  <button id="btn-recentre" class="pill glass" hidden>Re-centre</button>
+  <div id="nav-bottom" class="glass">
+    <div><b id="nav-eta">–</b><small>arrival</small></div>
+    <div><b id="nav-time">–</b><small>to go</small></div>
+    <div><b id="nav-left">–</b><small>distance</small></div>
+    <button id="btn-end">End</button>
+  </div>
+</div>
+
+<dialog id="dialog" class="glass"></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

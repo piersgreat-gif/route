@@ -1,0 +1,13 @@
+{
+  // Puts Route's website and shared road reports online. Only the website folder and server/worker.mjs
+  // (with the rules it uses) are ever uploaded: android/keys must stay private.
+  "name": "route",
+  "main": "server/worker.mjs",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "REPORTS", "class_name": "Reports" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Reports"] }],
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "send_metrics": false,
+  "assets": { "directory": "./website", "not_found_handling": "none" }
+}
